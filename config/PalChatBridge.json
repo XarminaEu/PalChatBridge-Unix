@@ -1,0 +1,23 @@
+{
+    "enabled": true,
+    "debug_mode": false,
+    "webhook_url": "https://discord.com/api/webhooks/...",
+    "server_name": "Palworld Server",
+    "avatar_url": "",
+    "message_format": "**[{server}] {player}:** {message}",
+    "send_system_messages": false,
+    "max_message_length": 1900,
+    "rate_limit_ms": 1000,
+    "server_log_file": "",
+    "ignore_prefixes": ["!", "/"],
+    "send_online_message": true,
+    "online_message": ":green_circle: **{server}** is back online!",
+    "send_join_events": true,
+    "join_message": ":arrow_right: **{player}** joined **{server}**",
+    "send_leave_events": true,
+    "leave_message": ":arrow_left: **{player}** left **{server}**",
+    "send_broadcast_events": true,
+    "broadcast_message": ":loudspeaker: **[{server}] Broadcast:** {message}",
+    "send_save_events": false,
+    "save_message": ":floppy_disk: **{server}** auto-saved the world"
+}

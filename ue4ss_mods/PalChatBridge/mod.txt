@@ -1,0 +1,4 @@
+Name: PalChatBridge
+Version: 1.0.0
+Author: Palworld Server Admin
+Description: Sends in-game chat messages to a Discord webhook via Lua-only UE4SS mod.
