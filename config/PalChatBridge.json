@@ -19,5 +19,6 @@
     "send_broadcast_events": true,
     "broadcast_message": ":loudspeaker: **[{server}] Broadcast:** {message}",
     "send_save_events": false,
-    "save_message": ":floppy_disk: **{server}** auto-saved the world"
+    "save_message": ":floppy_disk: **{server}** auto-saved the world",
+    "use_stdout_capture": true
 }

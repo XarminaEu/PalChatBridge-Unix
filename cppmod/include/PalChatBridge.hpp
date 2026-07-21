@@ -53,6 +53,7 @@ private:
         std::string broadcast_message   = ":loudspeaker: **[{server}] Broadcast:** {message}";
         bool        send_save_events    = false;
         std::string save_message        = ":floppy_disk: **{server}** auto-saved the world";
+        bool        use_stdout_capture  = true;
     };
 
     struct PendingMessage {

@@ -137,20 +137,45 @@ PalChatBridgeMod::PalChatBridgeMod() : CppUserModBase() {
     ModAuthors = STR("Palworld Server Admin");
     ModIntendedSDKVersion = STR("0.8.0");
 
-    LoadConfig();
+    try {
+        LoadConfig();
+    } catch (...) {
+        fprintf(stderr, "[PalChatBridge] LoadConfig() threw, using defaults\n");
+    }
     m_last_send = std::chrono::steady_clock::now();
 
 #ifndef _WIN32
-    // Intercept stdout to capture game console output (join/leave/chat/broadcast)
-    // Palworld Linux server writes events to stdout, not to a log file.
-    if (pipe(m_stdout_pipe) == 0) {
-        m_orig_stdout = dup(STDOUT_FILENO);
-        if (m_orig_stdout >= 0 && dup2(m_stdout_pipe[1], STDOUT_FILENO) >= 0) {
-            int flags = fcntl(m_stdout_pipe[0], F_GETFL, 0);
-            fcntl(m_stdout_pipe[0], F_SETFL, flags | O_NONBLOCK);
-            m_use_stdout_capture = true;
-            fprintf(stderr, "[PalChatBridge] Stdout capture active (fd %d -> pipe)\n", m_orig_stdout);
+    if (m_config.use_stdout_capture) {
+        // Intercept stdout to capture game console output (join/leave/chat/broadcast)
+        // Palworld Linux server writes events to stdout, not to a log file.
+        try {
+            if (pipe(m_stdout_pipe) == 0) {
+                m_orig_stdout = dup(STDOUT_FILENO);
+                if (m_orig_stdout >= 0 && dup2(m_stdout_pipe[1], STDOUT_FILENO) >= 0) {
+                    int flags = fcntl(m_stdout_pipe[0], F_GETFL, 0);
+                    if (flags >= 0) {
+                        fcntl(m_stdout_pipe[0], F_SETFL, flags | O_NONBLOCK);
+                        m_use_stdout_capture = true;
+                        fprintf(stderr, "[PalChatBridge] Stdout capture active (fd %d -> pipe)\n", m_orig_stdout);
+                    } else {
+                        fprintf(stderr, "[PalChatBridge] fcntl F_GETFL failed, stdout capture disabled\n");
+                        dup2(m_orig_stdout, STDOUT_FILENO);
+                        close(m_orig_stdout);
+                        m_orig_stdout = -1;
+                    }
+                } else {
+                    fprintf(stderr, "[PalChatBridge] dup/dup2 failed, stdout capture disabled\n");
+                    if (m_orig_stdout >= 0) { close(m_orig_stdout); m_orig_stdout = -1; }
+                }
+            } else {
+                fprintf(stderr, "[PalChatBridge] pipe() failed, stdout capture disabled\n");
+            }
+        } catch (...) {
+            fprintf(stderr, "[PalChatBridge] Stdout capture threw, disabled\n");
+            m_use_stdout_capture = false;
         }
+    } else {
+        fprintf(stderr, "[PalChatBridge] Stdout capture disabled by config\n");
     }
 #endif
 
@@ -218,6 +243,7 @@ void PalChatBridgeMod::LoadConfig() {
     m_config.send_save_events       = ParseJsonBool(text, "send_save_events", false);
     std::string save_msg            = ParseJsonString(text, "save_message");
     if (!save_msg.empty()) m_config.save_message = save_msg;
+    m_config.use_stdout_capture     = ParseJsonBool(text, "use_stdout_capture", true);
 
     std::printf("[PalChatBridge] Config loaded: enabled=%d webhook=%s\n",
                 m_config.enabled, m_config.webhook_url.c_str());
@@ -1067,10 +1093,19 @@ auto PalChatBridgeMod::on_lua_start(RC::StringViewType mod_name,
 // =============================================================================
 extern "C" {
     RC::CppUserModBase* start_mod() {
-        return new PalChatBridgeMod();
+        try {
+            return new PalChatBridgeMod();
+        } catch (...) {
+            fprintf(stderr, "[PalChatBridge] start_mod() caught exception, mod will be inactive\n");
+            return nullptr;
+        }
     }
 
     void uninstall_mod(RC::CppUserModBase* mod) {
-        delete static_cast<PalChatBridgeMod*>(mod);
+        try {
+            delete static_cast<PalChatBridgeMod*>(mod);
+        } catch (...) {
+            fprintf(stderr, "[PalChatBridge] uninstall_mod() caught exception\n");
+        }
     }
 }
